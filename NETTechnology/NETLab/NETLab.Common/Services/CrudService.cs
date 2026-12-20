@@ -1,8 +1,7 @@
-﻿
-using NETLab1;
+﻿using NETLab.Common.Interfaces;
 using System.Text.Json;
 
-namespace NETLab1
+namespace NETLab.Common.Services
 {
     public class CrudService<T> : ICrudService<T>
         where T : IIdentifiable

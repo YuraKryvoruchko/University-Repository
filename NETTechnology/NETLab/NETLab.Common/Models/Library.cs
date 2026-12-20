@@ -1,4 +1,6 @@
-﻿namespace NETLab1
+﻿using NETLab.Common.Interfaces;
+
+namespace NETLab
 {
     public delegate void SaleNotificationHandler(string message);
 

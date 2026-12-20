@@ -1,6 +1,6 @@
 ﻿using System.Collections.Generic;
 
-namespace NETLab1
+namespace NETLab.Common.Interfaces
 {
     public interface ICrudService<T>
     {

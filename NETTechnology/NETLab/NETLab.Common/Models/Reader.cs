@@ -1,6 +1,7 @@
-﻿using System.Linq;
+﻿using NETLab.Common.Interfaces;
+using System.Linq;
 
-namespace NETLab1
+namespace NETLab
 {
     public class Reader : IIdentifiable
     {
@@ -46,6 +47,35 @@ namespace NETLab1
         public IEnumerable<LibraryItem> GetLibraryItems()
         {
             return BorrowedItems.ToList();
+        }
+
+
+        public static Reader CreateNew()
+        {
+            string[] firstNames =
+            {
+                "Іван", "Олександр", "Андрій",
+                "Марія", "Анна", "Олена",
+                "Дмитро", "Максим", "Софія"
+            };
+
+            string[] lastNames =
+            {
+                "Петренко", "Коваленко", "Шевченко",
+                "Бондаренко", "Мельник", "Ткаченко"
+            };
+
+            string fullName =
+                $"{firstNames[Random.Shared.Next(firstNames.Length)]} " +
+                $"{lastNames[Random.Shared.Next(lastNames.Length)]}";
+
+            string email = $"reader{Guid.NewGuid():N}@example.com";
+
+            return new Reader(
+                Guid.NewGuid(),
+                fullName,
+                email
+            );
         }
     }
 }

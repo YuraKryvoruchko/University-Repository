@@ -1,4 +1,4 @@
-﻿namespace NETLab1
+﻿namespace NETLab.Common.Interfaces
 {
     public interface IIdentifiable
     {
