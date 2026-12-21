@@ -1,0 +1,6 @@
+@NETLab.REST_HostAddress = http://localhost:5072
+
+GET {{NETLab.REST_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
