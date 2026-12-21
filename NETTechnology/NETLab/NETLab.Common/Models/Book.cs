@@ -1,4 +1,4 @@
-﻿namespace NETLab
+﻿namespace NETLab.Common.Models
 {
     // Клас Book успадковується від LibraryItem
     public class Book : LibraryItem
@@ -6,6 +6,7 @@
         public string Author { get; set; }
         public int Pages { get; set; }
         public string Genre { get; set; }
+        public Loan? Loan { get; set; }
 
         // Конструктор
         public Book(

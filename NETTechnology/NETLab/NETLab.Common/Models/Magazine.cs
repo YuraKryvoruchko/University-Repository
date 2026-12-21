@@ -1,4 +1,4 @@
-﻿namespace NETLab
+﻿namespace NETLab.Common.Models
 {
     // Клас Magazine також успадковується від LibraryItem
     public class Magazine : LibraryItem

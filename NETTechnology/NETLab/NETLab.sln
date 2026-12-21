@@ -9,6 +9,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NETLab.Common", "NETLab.Com
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NETLab.ConsoleApp", "NETLab.ConsoleApp\NETLab.ConsoleApp.csproj", "{27D3B1DC-1DD4-457B-8749-EA3DB9925410}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NETLab.Infrastructure", "NETLab.Infrastructure\NETLab.Infrastructure.csproj", "{BF733CB5-F4BA-E58D-275E-16E5668244AF}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -27,6 +29,10 @@ Global
 		{27D3B1DC-1DD4-457B-8749-EA3DB9925410}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{27D3B1DC-1DD4-457B-8749-EA3DB9925410}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{27D3B1DC-1DD4-457B-8749-EA3DB9925410}.Release|Any CPU.Build.0 = Release|Any CPU
+		{BF733CB5-F4BA-E58D-275E-16E5668244AF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{BF733CB5-F4BA-E58D-275E-16E5668244AF}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{BF733CB5-F4BA-E58D-275E-16E5668244AF}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{BF733CB5-F4BA-E58D-275E-16E5668244AF}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

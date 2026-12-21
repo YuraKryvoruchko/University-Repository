@@ -1,7 +1,7 @@
 ﻿using NETLab.Common.Interfaces;
 using System.Text.Json.Serialization;
 
-namespace NETLab
+namespace NETLab.Common.Models
 {
     // Базовий абстрактний клас
     [JsonPolymorphic(TypeDiscriminatorPropertyName = "$itemType")]

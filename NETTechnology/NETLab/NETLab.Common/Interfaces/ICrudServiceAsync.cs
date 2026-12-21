@@ -1,6 +1,6 @@
 ﻿namespace NETLab.Common.Interfaces
 {
-    public interface ICrudServiceAsync<T> : IEnumerable<T>
+    public interface ICrudServiceAsync<T>
         where T : IIdentifiable
     {
         public Task<bool> CreateAsync(T element);

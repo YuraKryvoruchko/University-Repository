@@ -4,60 +4,64 @@ using System.Text.Json;
 
 namespace NETLab.Common.Services
 {
-    public class CrudServiceAsync<T> : ICrudServiceAsync<T>
-        where T : IIdentifiable
+    public class CrudServiceAsync<T, TModel> : ICrudServiceAsync<T>
+        where T : class, IIdentifiable
+        where TModel : class
     {
-        private readonly ConcurrentDictionary<Guid, T> _items = new();
-        private readonly string _filePath;
-        private readonly SemaphoreSlim _saveSemaphore = new(1, 1);
+        private readonly IRepository<TModel> _repository;
 
-        private static readonly JsonSerializerOptions JsonOptions = new()
+        private readonly Func<T, TModel> _toModel;
+        private readonly Func<TModel, T> _toEntity;
+
+        private readonly SemaphoreSlim _semaphore = new(1, 1);
+
+        public CrudServiceAsync(
+            IRepository<TModel> repository,
+            Func<T, TModel> toModel,
+            Func<TModel, T> toEntity)
         {
-            WriteIndented = true
-        };
-
-        public CrudServiceAsync(string filePath)
-        {
-            ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
-
-            _filePath = filePath;
+            _repository = repository;
+            _toModel = toModel;
+            _toEntity = toEntity;
         }
 
-        // CREATE
-        public Task<bool> CreateAsync(T element)
+        public async Task<bool> CreateAsync(T element)
         {
-            ArgumentNullException.ThrowIfNull(element);
+            await _semaphore.WaitAsync();
 
-            bool result = _items.TryAdd(
-                element.GetId(), element);
-
-            return Task.FromResult(result);
-        }
-
-        // READ
-        public Task<T> ReadAsync(Guid id)
-        {
-            if (!_items.TryGetValue(id, out T? element))
+            try
             {
-                throw new KeyNotFoundException(
-                    $"Об'єкт з ID {id} не знайдено.");
+                var existing = await _repository.GetByIdAsync(element.GetId());
+
+                if (existing != null)
+                    return false;
+
+                await _repository.AddAsync(_toModel(element));
+                return await _repository.SaveChangesAsync();
             }
-
-            return Task.FromResult(element);
+            finally
+            {
+                _semaphore.Release();
+            }
         }
 
-        // READ ALL
-        public Task<IEnumerable<T>> ReadAllAsync()
+        public async Task<T> ReadAsync(Guid id)
         {
-            IEnumerable<T> result = _items.Values.ToList();
+            var model = await _repository.GetByIdAsync(id);
 
-            return Task.FromResult(result);
+            if (model == null)
+                throw new KeyNotFoundException($"Element with ID {id} was not found.");
+
+            return _toEntity(model);
         }
 
-        // PAGINATION
-        public Task<IEnumerable<T>> ReadAllAsync(
-            int page,
-            int amount)
+        public async Task<IEnumerable<T>> ReadAllAsync()
+        {
+            var models = await _repository.GetAllAsync();
+            return models.Select(_toEntity).ToList();
+        }
+
+        public async Task<IEnumerable<T>> ReadAllAsync(int page, int amount)
         {
             if (page < 1)
                 throw new ArgumentOutOfRangeException(nameof(page));
@@ -65,95 +69,41 @@ namespace NETLab.Common.Services
             if (amount < 1)
                 throw new ArgumentOutOfRangeException(nameof(amount));
 
-            IEnumerable<T> result = _items.Values
-                .OrderBy(x => x.GetId())
+            var models = await _repository.GetAllAsync();
+
+            return models
+                .OrderBy(x => x.GetType().GetProperty("Id")?.GetValue(x))
                 .Skip((page - 1) * amount)
                 .Take(amount)
+                .Select(_toEntity)
                 .ToList();
-
-            return Task.FromResult(result);
         }
 
-        // UPDATE
-        public Task<bool> UpdateAsync(T element)
+        public async Task<bool> UpdateAsync(T element)
         {
-            ArgumentNullException.ThrowIfNull(element);
+            var existing = await _repository.GetByIdAsync(element.GetId());
 
-            Guid id = element.GetId();
+            if (existing == null)
+                return false;
 
-            while (_items.TryGetValue(id, out T? current))
-            {
-                if (_items.TryUpdate(id, element, current))
-                {
-                    return Task.FromResult(true);
-                }
-            }
-
-            return Task.FromResult(false);
+            await _repository.Update(_toModel(element));
+            return await _repository.SaveChangesAsync();
         }
 
-        // REMOVE
-        public Task<bool> RemoveAsync(T element)
+        public async Task<bool> RemoveAsync(T element)
         {
-            ArgumentNullException.ThrowIfNull(element);
+            var existing = await _repository.GetByIdAsync(element.GetId());
 
-            bool result = _items.TryRemove(
-                element.GetId(), out _);
+            if (existing == null)
+                return false;
 
-            return Task.FromResult(result);
+            await _repository.Delete(existing);
+            return await _repository.SaveChangesAsync();
         }
 
-        // SAVE
         public async Task<bool> SaveAsync()
         {
-            await _saveSemaphore.WaitAsync();
-
-            try
-            {
-                string? directory = Path.GetDirectoryName(
-                    Path.GetFullPath(_filePath));
-
-                if (!string.IsNullOrEmpty(directory))
-                {
-                    Directory.CreateDirectory(directory);
-                }
-
-                // Створюємо знімок колекції
-                List<T> snapshot = _items.Values.ToList();
-
-                // Серіалізація
-                byte[] json = JsonSerializer.SerializeToUtf8Bytes(
-                    snapshot, JsonOptions);
-
-                // Асинхронний запис
-                await File.WriteAllBytesAsync(_filePath, json);
-
-                return true;
-            }
-            catch (IOException)
-            {
-                return false;
-            }
-            catch (UnauthorizedAccessException)
-            {
-                return false;
-            }
-            finally
-            {
-                _saveSemaphore.Release();
-            }
-        }
-
-        // IEnumerable
-        public IEnumerator<T> GetEnumerator()
-        {
-            return _items.Values.ToList().GetEnumerator();
-        }
-
-        System.Collections.IEnumerator
-            System.Collections.IEnumerable.GetEnumerator()
-        {
-            return GetEnumerator();
+            return await _repository.SaveChangesAsync();
         }
     }
 }

@@ -1,6 +1,6 @@
 ﻿using NETLab.Common.Interfaces;
 
-namespace NETLab
+namespace NETLab.Common.Models
 {
     public delegate void SaleNotificationHandler(string message);
 

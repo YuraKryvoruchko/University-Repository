@@ -1,4 +1,6 @@
-﻿namespace NETLab.Common.Extensions
+﻿using NETLab.Common.Models;
+
+namespace NETLab.Common.Extensions
 {
     public static class ReaderExtensions
     {

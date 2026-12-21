@@ -1,171 +1,153 @@
-
-using NETLab;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using NETLab.Common.Models;
 using NETLab.Common.Services;
+using NETLab.Infrastructure;
+using NETLab.Infrastructure.Models;
+using NETLab.Infrastructure.Repositories;
 using Xunit;
 
-namespace Library.Tests;
+namespace NETLab.Tests;
 
-public class CrudServiceAsyncTests
+public class CrudServiceAsyncTests : IDisposable
 {
-    private CrudServiceAsync<Book> CreateService()
-    {
-        string path = Path.Combine(
-            Path.GetTempPath(),
-            Guid.NewGuid() + ".json");
+    private readonly SqliteConnection _connection;
+    private readonly LibraryContext _context;
 
-        return new CrudServiceAsync<Book>(path);
+    private readonly CrudServiceAsync<Book, BookModel> _service;
+
+    public CrudServiceAsyncTests()
+    {
+        _connection = new SqliteConnection("Data Source=:memory:");
+        _connection.Open();
+
+        var options = new DbContextOptionsBuilder<LibraryContext>()
+            .UseSqlite(_connection)
+            .Options;
+
+        _context = new LibraryContext(options);
+
+        _context.Database.EnsureCreated();
+
+        var repository = new Repository<BookModel>(_context);
+
+        _service = new CrudServiceAsync<Book, BookModel>(
+            repository,
+            ModelMapper.ToModel,
+            ModelMapper.ToEntity);
     }
 
-    // CREATE TEST
+    public void Dispose()
+    {
+        _context.Dispose();
+        _connection.Dispose();
+    }
+
     [Fact]
     public async Task CreateAsync_ShouldAddElement()
     {
-        var service = CreateService();
+        var book = Book.CreateNew();
 
-        Book book = Book.CreateNew();
-
-        bool result = await service.CreateAsync(book);
+        bool result = await _service.CreateAsync(book);
 
         Assert.True(result);
 
-        Assert.Single(await service.ReadAllAsync());
+        var books = await _service.ReadAllAsync();
+
+        Assert.Single(books);
     }
 
-    // DUPLICATE TEST
     [Fact]
     public async Task CreateAsync_ShouldRejectDuplicate()
     {
-        var service = CreateService();
+        var book = Book.CreateNew();
 
-        Book book = Book.CreateNew();
+        await _service.CreateAsync(book);
 
-        await service.CreateAsync(book);
-
-        bool result = await service.CreateAsync(book);
+        bool result = await _service.CreateAsync(book);
 
         Assert.False(result);
     }
 
-    // READ TEST
     [Fact]
     public async Task ReadAsync_ShouldReturnElement()
     {
-        var service = CreateService();
+        var book = Book.CreateNew();
 
-        Book book = Book.CreateNew();
+        await _service.CreateAsync(book);
 
-        await service.CreateAsync(book);
-
-        Book result = await service.ReadAsync(book.Id);
+        var result = await _service.ReadAsync(book.Id);
 
         Assert.Equal(book.Id, result.Id);
         Assert.Equal(book.Title, result.Title);
     }
 
-    // READ ALL TEST
     [Fact]
     public async Task ReadAllAsync_ShouldReturnAllElements()
     {
-        var service = CreateService();
-
         for (int i = 0; i < 5; i++)
         {
-            await service.CreateAsync(Book.CreateNew());
+            await _service.CreateAsync(Book.CreateNew());
         }
 
-        var result = await service.ReadAllAsync();
+        var result = await _service.ReadAllAsync();
 
         Assert.Equal(5, result.Count());
     }
 
-    // PAGINATION TEST
     [Fact]
     public async Task ReadAllAsync_ShouldReturnCorrectPage()
     {
-        var service = CreateService();
-
         for (int i = 0; i < 25; i++)
         {
-            await service.CreateAsync(Book.CreateNew());
+            await _service.CreateAsync(Book.CreateNew());
         }
 
-        var result = await service.ReadAllAsync(2, 10);
+        var result = await _service.ReadAllAsync(2, 10);
 
         Assert.Equal(10, result.Count());
     }
 
-    // UPDATE TEST
     [Fact]
     public async Task UpdateAsync_ShouldUpdateElement()
     {
-        var service = CreateService();
+        var book = Book.CreateNew();
 
-        Book book = Book.CreateNew();
-
-        await service.CreateAsync(book);
+        await _service.CreateAsync(book);
 
         book.Title = "Оновлена назва";
 
-        bool result = await service.UpdateAsync(book);
+        bool result = await _service.UpdateAsync(book);
 
-        Book updated = await service.ReadAsync(book.Id);
+        var updated = await _service.ReadAsync(book.Id);
 
         Assert.True(result);
-
         Assert.Equal("Оновлена назва", updated.Title);
     }
 
-    // REMOVE TEST
     [Fact]
     public async Task RemoveAsync_ShouldRemoveElement()
     {
-        var service = CreateService();
+        var book = Book.CreateNew();
 
-        Book book = Book.CreateNew();
+        await _service.CreateAsync(book);
 
-        await service.CreateAsync(book);
-
-        bool result = await service.RemoveAsync(book);
+        bool result = await _service.RemoveAsync(book);
 
         Assert.True(result);
 
-        Assert.Empty(await service.ReadAllAsync());
+        var books = await _service.ReadAllAsync();
+
+        Assert.Empty(books);
     }
 
-    // SAVE TEST
     [Fact]
-    public async Task SaveAsync_ShouldCreateFile()
+    public async Task SaveAsync_ShouldReturnTrue()
     {
-        string path = Path.Combine(
-            Path.GetTempPath(),
-            Guid.NewGuid() + ".json");
+        await _service.CreateAsync(Book.CreateNew());
 
-        var service = new CrudServiceAsync<Book>(path);
-
-        await service.CreateAsync(Book.CreateNew());
-
-        bool result = await service.SaveAsync();
+        bool result = await _service.SaveAsync();
 
         Assert.True(result);
-
-        Assert.True(File.Exists(path));
-
-        File.Delete(path);
-    }
-
-    // IENUMERABLE TEST
-    [Fact]
-    public async Task GetEnumerator_ShouldReturnAllElements()
-    {
-        var service = CreateService();
-
-        for (int i = 0; i < 5; i++)
-        {
-            await service.CreateAsync(Book.CreateNew());
-        }
-
-        int count = service.Count();
-
-        Assert.Equal(5, count);
     }
 }

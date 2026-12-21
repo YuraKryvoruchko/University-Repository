@@ -1,7 +1,6 @@
 ﻿using NETLab.Common.Interfaces;
-using System.Linq;
 
-namespace NETLab
+namespace NETLab.Common.Models
 {
     public class Reader : IIdentifiable
     {
@@ -10,6 +9,7 @@ namespace NETLab
         public string Email { get; set; }
         public DateTime RegisteredAt { get; set; }
         public List<LibraryItem> BorrowedItems { get; set; } = new();
+        public List<Loan> Loans { get; set; } = new();
 
         // Конструктор
         public Reader(Guid id, string fullName, string email)
